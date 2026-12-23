@@ -127,6 +127,28 @@ class Test_MscolabAdminWindow:
         visible_row_count = self._get_visible_row_count(self.admin_window.modifyUsersTable)
         assert visible_row_count == 0
 
+    @pytest.mark.parametrize("name, users", [("addUsers", ["name1", "name2"]), ("modifyUsers", ["example", "viewer"])])
+    def test_selected_user_stays_visible(self, name, users):
+        """
+        Searching for another user doesn't hide a selected one: the buttons, e.g. "Delete", apply to both
+        """
+        table = getattr(self.admin_window, f"{name}Table")
+        search = getattr(self.admin_window, f"{name}Search")
+        for user in users:
+            search.setText(user)
+            # the first column has the names, "viewer" is an access level too
+            item = next(i for i in table.findItems(user, QtCore.Qt.MatchExactly) if i.column() == 0)
+            QtTest.QTest.mouseClick(table.viewport(), QtCore.Qt.LeftButton, pos=table.visualItemRect(item).center())
+        visible = [table.item(row, 0).text() for row in range(table.rowCount()) if not table.isRowHidden(row)]
+        assert visible == users
+        assert len(table.selectionModel().selectedRows()) == 2
+
+    def test_permission_filter_keeps_selected_users_visible(self):
+        table = self.admin_window.modifyUsersTable
+        self._select_users(table, ["example", "viewer"])
+        self.admin_window.modifyUsersPermissionFilter.currentTextChanged.emit("viewer")
+        assert self._get_visible_row_count(table) == 2
+
     def test_add_permissions(self):
         len_unadded_users = self.admin_window.addUsersTable.rowCount()
         len_added_users = self.admin_window.modifyUsersTable.rowCount()

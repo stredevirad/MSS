@@ -171,7 +171,9 @@ class MSColabAdminWindow(QtWidgets.QMainWindow, ui.Ui_MscolabAdminWindow):
         # Show/Hide item based on permission and text_filter
         for row_num in range(table.rowCount()):
             permitted = True if all_items else permission_filter == table.item(row_num, 1).text()
-            if permitted and text_filter in table.item(row_num, 0).text():
+            matches = permitted and text_filter in table.item(row_num, 0).text()
+            # a selected user stays visible, because the buttons apply to all selected users
+            if matches or table.item(row_num, 0).isSelected():
                 table.showRow(row_num)
             else:
                 table.hideRow(row_num)
